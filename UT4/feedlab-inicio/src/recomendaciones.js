@@ -1,28 +1,41 @@
-// Regla única de la unidad: 10 puntos por tema de interés + min(likes, 20).
-// TODO sesión 3: crear una función pura de puntuación.
+export function puntuarPublicacion(publicacion, intereses = []) {
+  if (!publicacion || typeof publicacion !== 'object') {
+    throw new TypeError('La publicación debe ser un objeto válido');
+  }
+  if (!Array.isArray(intereses)) {
+    throw new TypeError('Los intereses deben ser un array');
+  }
 
-export function puntuarPublicacion(publicacion, intereses) {
-    if (!publicacion || typeof publicacion !== 'object' || !Number.isInteger(publicacion.likes) || !Array.isArray(intereses)) {
-        throw new Error('Datos inválidos');
-    }
+  const coincideTema = intereses.includes(publicacion.topic);
+  const puntosTema = coincideTema ? 10 : 0;
+  const puntosLikes = Number(publicacion.likes) || 0;
 
-    const puntosTema = intereses.includes(publicacion.topic) ? 25 : 0;
-    const puntosLikes = Math.min(publicacion.likes, 20);
-
-    return puntosTema + puntosLikes;
+  return puntosTema + puntosLikes;
 }
 
-export function crearPuntudador(intereses) {
-    if (!Array.isArray(intereses)) {
-        throw new Error('Intereses debe ser un array');
-    }
+export function crearPuntuador(intereses = []) {
+  if (!Array.isArray(intereses)) {
+    throw new TypeError('Los intereses deben ser un array');
+  }
 
-    const interesesUsuario=[...intereses];
-    
-    return function(publicacion) {
-        return puntuarPublicacion(publicacion, interesesUsuario);
-    };
+  return (publicacion) => puntuarPublicacion(publicacion, intereses);
 }
 
+export function ordenarParaTi(lista, intereses) {
+  if (!Array.isArray(lista) || !Array.isArray(intereses)) {
+    throw new Error('Datos inválidos');
+  }
 
-// TODO sesión 10: recuperar páginas del catálogo para evaluar todo el conjunto y ordenarParaTi(lista, intereses) con desempate por id.
+  const puntuar = crearPuntuador(intereses);
+
+  return lista.slice().sort((a, b) => {
+    const puntuacionA = puntuar(a);
+    const puntuacionB = puntuar(b);
+
+    if (puntuacionA !== puntuacionB) {
+      return puntuacionB - puntuacionA;
+    }
+
+    return String(a.id).localeCompare(String(b.id));
+  });
+}

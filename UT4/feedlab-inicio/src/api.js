@@ -3,8 +3,13 @@ import { Publicacion } from "./modelos/Publicacion.js";
 
 let tokenSesion = null;
 
-export async function obtenerPublicaciones() {
-  const response = await fetch(`${API_BASE_URL}/posts`);
+export async function obtenerPublicaciones({ limit = 12, offset = 0, topic, search, sort } = {}) {
+  const params = new URLSearchParams({ limit, offset });
+  if (topic) params.set('topic', topic);
+  if (search) params.set('search', search);
+  if (sort) params.set('sort', sort);
+
+  const response = await fetch(`${API_BASE_URL}/posts?${params.toString()}`);
 
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}: no se pudieron cargar las publicaciones`);
@@ -16,7 +21,36 @@ export async function obtenerPublicaciones() {
     throw new TypeError('La respuesta de la API no contiene el array posts esperado');
   }
 
-  return data.posts.map(postJSON => new Publicacion(postJSON));
+  const publicaciones = data.posts.map(postJSON => new Publicacion(postJSON));
+
+  return {
+    ...data,
+    posts: publicaciones
+  };
+}
+
+// Sesión 10: recopilación paginada del catálogo evitando duplicados con Map
+export async function recopilarCatalogo() {
+  const mapaPublicaciones = new Map();
+  const limit = 50;
+  let offset = 0;
+  let hasMore = true;
+  let paginas = 0;
+
+  while (hasMore && paginas < 5) {
+    const respuesta = await obtenerPublicaciones({ limit, offset });
+    const lista = Array.isArray(respuesta) ? respuesta : (respuesta.posts || []);
+
+    for (const post of lista) {
+      mapaPublicaciones.set(post.id, post);
+    }
+
+    hasMore = Boolean(respuesta?.hasMore) && lista.length > 0;
+    offset += limit;
+    paginas += 1;
+  }
+
+  return Array.from(mapaPublicaciones.values());
 }
 
 export async function clienteHTTP(endpoint, opciones = {}) {
@@ -103,3 +137,17 @@ export const apiDarLike = (idPost) =>
 
 export const apiObtenerMisLikes = () =>
   clienteHTTP('/users/me/likes', { requiereAuth: true });
+export async function obtenerTematicas() {
+  return clienteHTTP('/topics');
+}
+
+export async function obtenerDetalle(idPost) {
+  const datos = await clienteHTTP(`/posts/${idPost}`);
+  return datos?.post ?? datos;
+}
+
+export const apiQuitarLike = (idPost) =>
+  clienteHTTP(`/posts/${idPost}/like`, {
+    metodo: 'DELETE',
+    requiereAuth: true
+  });

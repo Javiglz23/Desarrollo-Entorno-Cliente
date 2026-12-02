@@ -2,7 +2,11 @@
 
 export class Publicacion {
   constructor({ id, author, content, topic, likes, views, publishedAt } = {}) {
-    if (typeof id !== 'number' || id <= 0) {
+    const idValido =
+      (typeof id === 'number' && !Number.isNaN(id) && id > 0) ||
+      (typeof id === 'string' && id.trim() !== '');
+
+    if (!idValido) {
       throw new Error('ID inválido');
     }
     if (typeof author !== 'string' || author.trim() === '') {
