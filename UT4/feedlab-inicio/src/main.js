@@ -524,3 +524,6 @@ document.querySelectorAll('.nav-link, .brand').forEach(enlace => {
   const hashInicial = window.location.hash.replace('#', '');
   cambiarVista(hashInicial || 'feed');
 })();
+
+//HACER BOTON DE CERRAR SESION ARRIBA A LA DERECHA, Q SI NO TIENES INICIADA SESION Y LE DAS A PUBLICAR TE MANDO AL INICIO DE SESION, MEJORAR INICIO DE SESION, 
+//MEJORAR REGISTRO, QUE LOS GUSTOS SE GUARDEN UNICAMENTE POR USUARIO Y NO POR EL LOCALSTORAGE,
