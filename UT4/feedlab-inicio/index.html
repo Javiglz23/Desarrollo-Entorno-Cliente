@@ -10,27 +10,66 @@
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="#feed" data-view="feed">FEED<span>LAB</span></a>
-    <span class="tagline">Tu laboratorio de publicaciones</span>
-    <nav aria-label="Navegación principal">
-      <a href="#feed" data-view="feed" class="nav-link active">Feed</a>
-      <a href="#para-ti" data-view="para-ti" class="nav-link">Para ti</a>
-      <a href="#cuenta" data-view="cuenta" class="nav-link">Cuenta</a>
-    </nav>
-    <button id="theme-toggle" type="button" class="theme-toggle" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema">🌙 Oscuro</button>
-    <div id="nav-user-pill" class="nav-user-pill" style="display:none;"></div>
+    <div class="top-inner">
+      <div class="brand-group">
+        <a class="brand" href="#feed" data-view="feed">
+          <span class="brand-mark" aria-hidden="true"></span>
+          FEED<span>LAB</span>
+        </a>
+        <span class="tagline">Red social</span>
+      </div>
+
+      <nav aria-label="Navegación principal">
+        <a href="#feed" data-view="feed" class="nav-link active">Feed</a>
+        <a href="#para-ti" data-view="para-ti" class="nav-link">Para ti</a>
+        <a href="#cuenta" data-view="cuenta" class="nav-link">Cuenta</a>
+      </nav>
+
+      <div class="top-actions">
+        <button id="theme-toggle" type="button" class="theme-toggle" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema">Oscuro</button>
+        <div id="nav-user-pill" class="nav-user-pill" style="display:none;"></div>
+        <button id="logout-button" type="button" class="btn-danger btn-logout" style="display:none;">Cerrar sesión</button>
+      </div>
+    </div>
   </header>
 
   <main id="inicio">
     <section class="hero">
-      <div>
-        <p class="eyebrow">DWEC · UT4</p>
+      <div class="hero-copy">
+        <span class="hero-kicker">DWEC · UT4 · SPA MODULAR</span>
         <h1>Explora y comparte ideas</h1>
+        <p class="hero-sub">Filtra por temática, gestiona tus intereses por perfil y descubre publicaciones ordenadas para ti.</p>
       </div>
-      <p class="hero-sub">Filtra por temática, guarda tus intereses y descubre publicaciones ordenadas para ti.</p>
     </section>
 
     <div class="layout">
+      <aside>
+        <section id="crear-post-panel" class="panel composer-panel">
+          <div class="panel-head-compact">
+            <p class="eyebrow">Nueva publicación</p>
+            <h2>¿Qué estás pensando?</h2>
+          </div>
+          <form id="create-post-form">
+            <label>Contenido
+              <textarea id="new-post-content" name="content" placeholder="Comparte algo con la comunidad (3-500 caracteres)…" minlength="3" maxlength="500" required rows="3"></textarea>
+            </label>
+            <label>Temática
+              <select id="new-post-topic" name="topic" required><option value="">Selecciona temática</option></select>
+            </label>
+            <button id="create-post-button" type="submit" class="btn-full">Publicar ahora</button>
+            <p id="create-post-status" class="form-feedback" role="status"></p>
+          </form>
+        </section>
+
+        <section class="panel stats">
+          <div class="panel-head-compact">
+            <p class="eyebrow">Sesión 6</p>
+            <h2>Estadísticas</h2>
+          </div>
+          <div id="stats"><p>Calculando métricas del feed…</p></div>
+        </section>
+      </aside>
+
       <div class="main-column">
         <section id="feed" class="panel view-section" aria-labelledby="feed-title">
           <div class="section-head">
@@ -38,11 +77,19 @@
               <p class="eyebrow">Publicaciones</p>
               <h2 id="feed-title">Explora el feed</h2>
             </div>
-            <span id="feed-status" role="status">Cargando publicaciones…</span>
+            <span id="feed-status" class="status-pill" role="status">Cargando publicaciones…</span>
           </div>
 
           <div class="controls">
-            <label>Buscar<input id="search" type="search" placeholder="Una palabra del contenido"></label>
+            <label>Buscar
+              <div class="input-with-icon">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                </svg>
+                <input id="search" type="search" placeholder="Palabra clave o autor…">
+              </div>
+            </label>
             <label>Temática<select id="topic"><option value="">Todas</option></select></label>
             <label>Orden
               <select id="order">
@@ -58,7 +105,7 @@
               <div class="card-top"><span class="badge">JavaScript</span><small>Ejemplo visual</small></div>
               <h3>Tu primera publicación aparecerá aquí</h3>
               <p>Conectando con la API de FEEDLAB…</p>
-              <div class="card-bottom"><span>Por FEEDLAB</span><span>♡ 0 · 0 vistas</span></div>
+              <div class="card-bottom"><span>Por FEEDLAB</span><span>0 likes · 0 vistas</span></div>
             </article>
           </div>
 
@@ -75,9 +122,9 @@
               <p class="eyebrow">Sesión 10 · Recomendaciones</p>
               <h2>Para ti</h2>
             </div>
-            <span id="for-you-status" role="status">Ordenado según tus intereses</span>
+            <span id="for-you-status" class="status-pill" role="status">Ordenado según tus intereses</span>
           </div>
-          <p class="muted-text">Marca o desmarca tus temáticas favoritas</p>
+          <p class="muted-text">Selecciona tus temáticas favoritas para recalcular tu ranking personalizado.</p>
           <div id="for-you-interests" class="chips-container"></div>
           <div id="recommendations" class="cards"></div>
 
@@ -89,49 +136,97 @@
         </section>
 
         <section id="cuenta" class="panel view-section" hidden>
-          <p class="eyebrow">Sesión 9 · Perfil y acceso</p>
-          <h2>Tu cuenta</h2>
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Sesión 9 · Perfil y acceso</p>
+              <h2>Tu cuenta</h2>
+            </div>
+          </div>
 
           <div id="profile" role="status"></div>
-          <button id="logout-button" type="button" class="btn-danger" style="display:none;margin-top:1rem;">Cerrar sesión</button>
 
           <div id="auth-forms-wrapper" class="auth-grid">
-            <form id="login-form" class="auth-box">
-              <h3>Iniciar sesión</h3>
-              <label>Correo<input name="email" type="email" autocomplete="username" required></label>
-              <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
-              <button type="submit">Entrar</button>
+            <form id="login-form" class="auth-box auth-box-login">
+              <div class="auth-box-header">
+                <div class="auth-step-row">
+                  <span class="auth-tag">Acceso</span>
+                  <span class="auth-code">01</span>
+                </div>
+                <h3>Iniciar sesión</h3>
+                <p class="auth-desc">Entra con tu correo y contraseña para publicar, dar me gusta y guardar tus temáticas.</p>
+              </div>
+
+              <label>Correo electrónico
+                <div class="input-with-icon">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+                    <path d="M3 7l9 6 9-6"></path>
+                  </svg>
+                  <input name="email" type="email" placeholder="nombre@correo.com" autocomplete="username" required>
+                </div>
+              </label>
+
+              <label>Contraseña
+                <div class="input-with-icon">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                  </svg>
+                  <input name="password" type="password" placeholder="Introduce tu contraseña" autocomplete="current-password" required>
+                </div>
+              </label>
+
+              <button type="submit" class="btn-full btn-auth-primary">Entrar</button>
+              <p id="login-status" class="form-feedback" role="status"></p>
             </form>
 
-            <form id="register-form" class="auth-box">
-              <h3>Crear cuenta</h3>
-              <label>Nombre<input name="displayName" autocomplete="name" required minlength="2"></label>
-              <label>Correo<input name="email" type="email" autocomplete="email" required></label>
-              <label>Contraseña<input name="password" type="password" autocomplete="new-password" required minlength="10"></label>
-              <button type="submit" class="btn-secondary">Registrarme</button>
+            <form id="register-form" class="auth-box auth-box-register">
+              <div class="auth-box-header">
+                <div class="auth-step-row">
+                  <span class="auth-tag auth-tag-alt">Nuevo perfil</span>
+                  <span class="auth-code">02</span>
+                </div>
+                <h3>Crear cuenta</h3>
+                <p class="auth-desc">Regístrate en un paso para participar en la comunidad y personalizar tu feed.</p>
+              </div>
+
+              <label>Nombre visible
+                <div class="input-with-icon">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"></circle>
+                    <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
+                  </svg>
+                  <input name="displayName" placeholder="Ej. Javier González" autocomplete="name" required minlength="2" maxlength="40">
+                </div>
+              </label>
+
+              <label>Correo electrónico
+                <div class="input-with-icon">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+                    <path d="M3 7l9 6 9-6"></path>
+                  </svg>
+                  <input name="email" type="email" placeholder="nombre@correo.com" autocomplete="email" required>
+                </div>
+              </label>
+
+              <label>Contraseña
+                <div class="input-with-icon">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                  </svg>
+                  <input name="password" type="password" placeholder="Mínimo 10 caracteres" autocomplete="new-password" required minlength="10">
+                </div>
+                <small class="field-hint">Mínimo 10 caracteres para proteger tu cuenta.</small>
+              </label>
+
+              <button type="submit" class="btn-full btn-auth-register">Registrarme</button>
+              <p id="register-status" class="form-feedback" role="status"></p>
             </form>
           </div>
         </section>
       </div>
-
-      <aside>
-        <section id="crear-post-panel" class="panel">
-          <p class="eyebrow">Nueva publicación</p>
-          <h2>¿Qué estás pensando?</h2>
-          <form id="create-post-form">
-            <label>Contenido<textarea id="new-post-content" name="content" placeholder="Comparte algo con la comunidad (3-500 caracteres)…" minlength="3" maxlength="500" required rows="3"></textarea></label>
-            <label>Temática<select id="new-post-topic" name="topic" required><option value="">Selecciona temática</option></select></label>
-            <button id="create-post-button" type="submit">Publicar</button>
-            <p id="create-post-status" role="status"></p>
-          </form>
-        </section>
-
-        <section class="panel stats">
-          <p class="eyebrow">Sesión 6</p>
-          <h2>Estadísticas</h2>
-          <div id="stats"><p>Calculando métricas del feed…</p></div>
-        </section>
-      </aside>
     </div>
   </main>
 

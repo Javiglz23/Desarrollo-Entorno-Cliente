@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Guardián de Valdoria</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="cabecera">
+    <div class="cabecera__titulo">
+      <p class="cabecera__subtitulo">Puertas de la Villa · Guardia Fronteriza</p>
+      <h1>El Guardián de Valdoria</h1>
+    </div>
+    <div class="cabecera__controles">
+      <span id="indicador-progreso" class="insignia-progreso" aria-live="polite">
+        Cargando guardia...
+      </span>
+      <button id="btn-nueva-guardia" type="button" class="btn btn--secundario">
+        Nueva guardia
+      </button>
+    </div>
+  </header>
+
+  <main class="contenedor-principal">
+    <!-- Panel de estadísticas de la villa -->
+    <section class="panel-estado" aria-label="Estado de Valdoria">
+      <div class="estadisticas-grid">
+        <article class="stat-card" id="card-moral">
+          <div class="stat-card__header">
+            <span class="stat-card__nombre">Moral</span>
+            <strong id="valor-moral" class="stat-card__valor">60</strong>
+          </div>
+          <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" id="barra-moral-wrap">
+            <div id="barra-moral" class="barra__relleno" style="width: 60%"></div>
+          </div>
+        </article>
+
+        <article class="stat-card" id="card-seguridad">
+          <div class="stat-card__header">
+            <span class="stat-card__nombre">Seguridad</span>
+            <strong id="valor-seguridad" class="stat-card__valor">60</strong>
+          </div>
+          <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" id="barra-seguridad-wrap">
+            <div id="barra-seguridad" class="barra__relleno" style="width: 60%"></div>
+          </div>
+        </article>
+
+        <article class="stat-card" id="card-prosperidad">
+          <div class="stat-card__header">
+            <span class="stat-card__nombre">Prosperidad</span>
+            <strong id="valor-prosperidad" class="stat-card__valor">40</strong>
+          </div>
+          <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" id="barra-prosperidad-wrap">
+            <div id="barra-prosperidad" class="barra__relleno" style="width: 40%"></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="meta-guardia">
+        <span id="texto-restantes">19 por visitar tras el actual</span>
+        <span id="texto-proximo-pulso">Próximo pulso: turno 4</span>
+      </div>
+    </section>
+
+    <!-- Mensajes de estado o error -->
+    <p id="mensaje-sistema" class="mensaje-sistema" role="status" aria-live="polite" hidden></p>
+
+    <!-- Área de juego activo: Ficha del visitante + Población -->
+    <div id="zona-juego" class="zona-juego">
+      <div class="columna-ficha">
+        <!-- Elemento requerido por la especificación -->
+        <section id="ficha" class="ficha-visitante" aria-live="polite"></section>
+
+        <div class="acciones-visitante" role="group" aria-label="Decisiones sobre el visitante">
+          <button id="btn-interrogar" type="button" class="btn btn--interrogar">
+            Interrogar
+          </button>
+          <button id="btn-aceptar" type="button" class="btn btn--aceptar">
+            Dejar pasar
+          </button>
+          <button id="btn-rechazar" type="button" class="btn btn--rechazar">
+            Rechazar
+          </button>
+        </div>
+      </div>
+
+      <aside class="panel-poblacion" aria-label="Habitantes admitidos en Valdoria">
+        <div class="panel-poblacion__cabecera">
+          <h2>Villa de Valdoria</h2>
+          <span id="contador-residentes" class="badge">0 residentes</span>
+        </div>
+        <p class="panel-poblacion__ayuda">
+          Los visitantes admitidos se suman a la villa y pueden trabajar una vez por guardia durante los pulsos (turnos 4, 8, 12, 16 y 20).
+        </p>
+        <ul id="lista-residentes" class="lista-residentes"></ul>
+      </aside>
+    </div>
+
+    <!-- Resumen de Pulso (turnos 4, 8, 12, 16, 20) -->
+    <section id="panel-pulso" class="panel-modal" aria-labelledby="titulo-pulso" hidden>
+      <div class="panel-modal__contenido">
+        <header class="panel-modal__cabecera">
+          <span id="etiqueta-pulso" class="badge badge--pulso">Pulso 1 de 5</span>
+          <h2 id="titulo-pulso">Resumen de la vida en Valdoria</h2>
+        </header>
+
+        <div id="detalle-mantenimiento" class="bloque-pulso"></div>
+
+        <div class="bloque-pulso">
+          <div class="bloque-pulso__cabecera">
+            <h3>Asignar trabajo en la villa</h3>
+            <span id="contador-trabajadores-pulso" class="badge">0 / 2 asignados</span>
+          </div>
+          <p class="texto-tenue">
+            Puedes elegir hasta 2 residentes vivos que aún no hayan trabajado en esta guardia.
+          </p>
+          <div id="lista-trabajadores-disponibles" class="grid-trabajadores"></div>
+        </div>
+
+        <footer class="panel-modal__pie">
+          <button id="btn-continuar-pulso" type="button" class="btn btn--aceptar">
+            Continuar guardia
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Pantalla de Fin de Guardia -->
+    <section id="panel-final" class="panel-modal" aria-labelledby="titulo-final" hidden>
+      <div class="panel-modal__contenido panel-modal__contenido--final">
+        <span id="etiqueta-final" class="badge">Fin de la guardia</span>
+        <h2 id="titulo-final">Resultado de la guardia</h2>
+        <p id="descripcion-final" class="descripcion-final"></p>
+
+        <div id="resumen-final-stats" class="resumen-final-stats"></div>
+        <div id="resumen-final-poblacion" class="bloque-pulso"></div>
+
+        <footer class="panel-modal__pie">
+          <button id="btn-reiniciar-final" type="button" class="btn btn--aceptar">
+            Empezar nueva guardia
+          </button>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie-pagina">
+    <p>Práctica UT3 · El Guardián de Valdoria · HTML, CSS y JavaScript</p>
+  </footer>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

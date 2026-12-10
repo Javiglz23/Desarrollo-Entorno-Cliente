@@ -147,30 +147,48 @@ export async function clienteHTTP(endpoint, opciones = {}) {
 }
 
 export async function registrarUsuario({ displayName, email, password }) {
+  const nombreLimpio = typeof displayName === 'string' ? displayName.trim() : '';
+  const correoLimpio = typeof email === 'string' ? email.trim() : '';
+
   const datos = await clienteHTTP('/auth/register', {
     metodo: 'POST',
-    cuerpo: { displayName, email, password }
+    cuerpo: { displayName: nombreLimpio, email: correoLimpio, password }
   });
 
   tokenSesion = datos?.token || datos?.accessToken || datos?.data?.token || null;
   guardarTokenTemporal(tokenSesion);
 
   if (!tokenSesion) {
-    return iniciarSesion(email, password);
+    const usuarioLogin = await iniciarSesion(correoLimpio, password);
+    return {
+      ...usuarioLogin,
+      displayName: usuarioLogin?.displayName || nombreLimpio
+    };
   }
 
-  return datos?.user ?? datos;
+  const usuario = datos?.user ?? datos;
+  return {
+    ...usuario,
+    displayName: usuario?.displayName || nombreLimpio,
+    email: usuario?.email || correoLimpio
+  };
 }
 
 export async function iniciarSesion(email, password) {
+  const correoLimpio = typeof email === 'string' ? email.trim() : '';
+
   const datos = await clienteHTTP('/auth/login', {
     metodo: 'POST',
-    cuerpo: { email, password }
+    cuerpo: { email: correoLimpio, password }
   });
 
   tokenSesion = datos?.token || datos?.accessToken || datos?.data?.token || null;
   guardarTokenTemporal(tokenSesion);
-  return datos?.user ?? datos;
+  const usuario = datos?.user ?? datos;
+  return {
+    ...usuario,
+    email: usuario?.email || correoLimpio
+  };
 }
 
 export function cerrarSesion() {

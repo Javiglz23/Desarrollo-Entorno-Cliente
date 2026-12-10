@@ -3,7 +3,6 @@
 // TODO sesión 1: cargar y representar publicaciones (GET /posts) y temáticas (GET /topics). Contempla carga, vacío y error.
 import { registrarYGuardar, entrarYGuardar, salirYLimpiar, leerUsuarioLocal, guardarUsuarioLocal, tieneTokenActivo } from './auth.js';
 import { repositorio } from './repositorio.js';
-import { guardarInteresesLocales, leerInteresesLocales } from './preferencias.js';
 import { prepararTarjetas, buscarPublicaciones } from './feed.js';
 import { ordenarParaTi, explicarRecomendacion } from './recomendaciones.js';
 import { alternarLikeLocal } from './estado.js';
@@ -40,6 +39,8 @@ const indicadorPaginaParaTi = document.getElementById('for-you-page-indicator');
 
 const registerForm = document.getElementById('register-form');
 const loginForm = document.getElementById('login-form');
+const loginStatus = document.getElementById('login-status');
+const registerStatus = document.getElementById('register-status');
 const authFormsWrapper = document.getElementById('auth-forms-wrapper');
 const logoutBtn = document.getElementById('logout-button');
 const profileDiv = document.getElementById('profile');
@@ -48,12 +49,12 @@ const createPostForm = document.getElementById('create-post-form');
 const createPostStatus = document.getElementById('create-post-status');
 
 const usuarioGuardado = leerUsuarioLocal();
-const interesesGuardados = leerInteresesLocales();
+const interesesPorUsuario = new Map();
 
 const state = {
   likedPosts: new Set(),
   usuario: usuarioGuardado,
-  intereses: interesesGuardados.length > 0 ? interesesGuardados : (usuarioGuardado?.interests || []),
+  intereses: [],
   temasDisponibles: [],
   totalServidor: 0
 };
@@ -66,6 +67,11 @@ let vistaActual = 'feed';
 const limit = 10;
 
 inicializarTema(document.getElementById('theme-toggle'));
+
+function obtenerClaveUsuario(usuario) {
+  if (!usuario) return '';
+  return String(usuario.id || usuario.email || '');
+}
 
 function construirContextoRecomendaciones(catalogoBase = rankingParaTi.length > 0 ? rankingParaTi : publicaciones) {
   const afinidadLikes = {};
@@ -106,14 +112,14 @@ function actualizarStats(lista) {
 }
 
 function alternarTemaInteres(tema) {
+  if (!state.usuario || !tieneTokenActivo()) return;
+
   state.intereses = state.intereses.includes(tema)
     ? state.intereses.filter(t => t !== tema)
     : [...state.intereses, tema];
 
-  guardarInteresesLocales(state.intereses);
-  if (state.usuario) {
-    guardarUsuarioLocal({ ...state.usuario, interests: state.intereses });
-  }
+  state.usuario = { ...state.usuario, interests: [...state.intereses] };
+  interesesPorUsuario.set(obtenerClaveUsuario(state.usuario), [...state.intereses]);
 
   actualizarUIUsuario();
 
@@ -126,8 +132,10 @@ function alternarTemaInteres(tema) {
 
 function actualizarUIUsuario() {
   const tokenActivo = tieneTokenActivo();
+  const sesionActiva = Boolean(state.usuario && tokenActivo);
+
   renderizarBarraUsuario({ navUserPill, logoutBtn, authFormsWrapper, loginForm, usuario: state.usuario, tokenActivo });
-  renderizarChips(contenedorInteresesParaTi, state.temasDisponibles, state.intereses, alternarTemaInteres);
+  renderizarChips(contenedorInteresesParaTi, state.temasDisponibles, state.intereses, alternarTemaInteres, sesionActiva);
   renderizarPerfil({
     profileDiv,
     usuario: state.usuario,
@@ -262,9 +270,10 @@ btnNextPage?.addEventListener('click', () => {
 
 inputSearch.addEventListener('input', () => cargarPagina(true));
 selectTopic.addEventListener('change', () => {
-  if (selectTopic.value) {
+  if (selectTopic.value && state.usuario && tieneTokenActivo()) {
     state.intereses = Array.from(new Set([selectTopic.value, ...state.intereses]));
-    guardarInteresesLocales(state.intereses);
+    state.usuario = { ...state.usuario, interests: [...state.intereses] };
+    interesesPorUsuario.set(obtenerClaveUsuario(state.usuario), [...state.intereses]);
     actualizarUIUsuario();
   }
   cargarPagina(true);
@@ -342,7 +351,10 @@ conectarEventosTarjetas(contenedorRecomendaciones, estadoParaTi);
 document.getElementById('dialog-close-btn').addEventListener('click', () => dialog.close());
 
 // TODO sesión 9: autenticación (registro/login/logout), restaurar likes (GET /users/me/likes) y crear publicaciones (POST /posts).
-navUserPill?.addEventListener('click', () => cambiarVista('cuenta'));
+navUserPill?.addEventListener('click', () => {
+  history.replaceState(null, '', '#cuenta');
+  cambiarVista('cuenta');
+});
 
 async function sincronizarLikesUsuario() {
   if (!tieneTokenActivo()) return;
@@ -355,12 +367,19 @@ async function sincronizarLikesUsuario() {
 }
 
 async function completarAccesoUsuario(user) {
-  state.usuario = user;
-  if (Array.isArray(user.interests) && user.interests.length > 0) {
-    state.intereses = [...user.interests];
-    guardarInteresesLocales(state.intereses);
-  }
-  guardarUsuarioLocal({ ...user, interests: state.intereses });
+  const clave = obtenerClaveUsuario(user);
+  const gustosSesion = interesesPorUsuario.get(clave);
+  const gustosApi = Array.isArray(user.interests) ? [...user.interests] : [];
+
+  state.likedPosts.clear();
+  state.intereses = gustosSesion ?? gustosApi;
+  state.usuario = { ...user, interests: [...state.intereses] };
+  interesesPorUsuario.set(clave, [...state.intereses]);
+
+  guardarUsuarioLocal(state.usuario);
+
+  if (loginStatus) loginStatus.textContent = '';
+  if (registerStatus) registerStatus.textContent = '';
 
   actualizarUIUsuario();
   await sincronizarLikesUsuario();
@@ -373,40 +392,122 @@ async function completarAccesoUsuario(user) {
   }
 }
 
+loginForm?.addEventListener('input', () => {
+  if (loginStatus) loginStatus.textContent = '';
+});
+
+registerForm?.addEventListener('input', () => {
+  if (registerStatus) registerStatus.textContent = '';
+});
+
 registerForm?.addEventListener('submit', async e => {
   e.preventDefault();
   const fd = new FormData(registerForm);
+  const displayName = String(fd.get('displayName') || '').trim();
+  const email = String(fd.get('email') || '').trim();
+  const password = String(fd.get('password') || '');
+
+  if (displayName.length < 2) {
+    if (registerStatus) registerStatus.textContent = 'El nombre debe tener al menos 2 caracteres.';
+    return;
+  }
+  if (!email.includes('@')) {
+    if (registerStatus) registerStatus.textContent = 'Introduce un correo electrónico válido.';
+    return;
+  }
+  if (password.length < 10) {
+    if (registerStatus) registerStatus.textContent = 'La contraseña debe tener al menos 10 caracteres.';
+    return;
+  }
+
+  const btnSubmit = registerForm.querySelector('button[type="submit"]');
+  if (btnSubmit) {
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = 'Creando cuenta…';
+  }
+  if (registerStatus) registerStatus.textContent = '';
+
   try {
-    const user = await registrarYGuardar({ displayName: fd.get('displayName'), email: fd.get('email'), password: fd.get('password') });
+    const user = await registrarYGuardar({ displayName, email, password });
     registerForm.reset();
     await completarAccesoUsuario(user);
   } catch (err) {
-    profileDiv.textContent = `Error al registrarse: ${err.message}`;
+    if (registerStatus) registerStatus.textContent = `Error al registrarse: ${err.message}`;
+  } finally {
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = 'Registrarme';
+    }
   }
 });
 
 loginForm.addEventListener('submit', async e => {
   e.preventDefault();
   const fd = new FormData(loginForm);
+  const email = String(fd.get('email') || '').trim();
+  const password = String(fd.get('password') || '');
+
+  if (!email || !password) {
+    if (loginStatus) loginStatus.textContent = 'Completa tu correo y contraseña.';
+    return;
+  }
+
+  const btnSubmit = loginForm.querySelector('button[type="submit"]');
+  if (btnSubmit) {
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = 'Entrando…';
+  }
+  if (loginStatus) loginStatus.textContent = '';
+
   try {
-    const user = await entrarYGuardar(fd.get('email'), fd.get('password'));
+    const user = await entrarYGuardar(email, password);
     loginForm.reset();
     await completarAccesoUsuario(user);
   } catch (err) {
-    profileDiv.textContent = `Error al iniciar sesión: ${err.message}`;
+    if (loginStatus) loginStatus.textContent = `Error al iniciar sesión: ${err.message}`;
+  } finally {
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = 'Entrar';
+    }
   }
 });
 
 logoutBtn.addEventListener('click', () => {
   salirYLimpiar();
   state.usuario = null;
+  state.intereses = [];
   state.likedPosts.clear();
+  if (loginStatus) loginStatus.textContent = '';
+  if (registerStatus) registerStatus.textContent = '';
   actualizarUIUsuario();
-  repintarLista(publicaciones, contenedorPosts);
+  if (vistaActual === 'para-ti') {
+    activarModoParaTi(contenedorRecomendaciones, true);
+  } else if (selectOrden.value === 'for-you') {
+    activarModoParaTi(contenedorPosts, true);
+  } else {
+    repintarLista(publicaciones, contenedorPosts);
+  }
 });
 
 createPostForm.addEventListener('submit', async e => {
   e.preventDefault();
+
+  if (!state.usuario || !tieneTokenActivo()) {
+    createPostStatus.textContent = 'Debes iniciar sesión para poder publicar.';
+    if (loginStatus) {
+      loginStatus.textContent = 'Inicia sesión o crea una cuenta para publicar.';
+    }
+    history.replaceState(null, '', '#cuenta');
+    cambiarVista('cuenta');
+    if (loginForm?.elements?.email?.value) {
+      loginForm.elements.password?.focus();
+    } else {
+      loginForm?.elements?.email?.focus();
+    }
+    return;
+  }
+
   const content = document.getElementById('new-post-content').value;
   const topic = document.getElementById('new-post-topic').value;
   const listaTemas = Array.from(document.getElementById('new-post-topic').options).map(opt => opt.value).filter(Boolean);
@@ -417,6 +518,7 @@ createPostForm.addEventListener('submit', async e => {
     createPostForm.reset();
     createPostStatus.textContent = 'Publicación creada correctamente.';
     selectOrden.value = 'recent';
+    history.replaceState(null, '', '#feed');
     cambiarVista('feed');
   } catch (err) {
     createPostStatus.textContent = `Error: ${err.message}`;
@@ -524,6 +626,3 @@ document.querySelectorAll('.nav-link, .brand').forEach(enlace => {
   const hashInicial = window.location.hash.replace('#', '');
   cambiarVista(hashInicial || 'feed');
 })();
-
-//HACER BOTON DE CERRAR SESION ARRIBA A LA DERECHA, Q SI NO TIENES INICIADA SESION Y LE DAS A PUBLICAR TE MANDO AL INICIO DE SESION, MEJORAR INICIO DE SESION, 
-//MEJORAR REGISTRO, QUE LOS GUSTOS SE GUARDEN UNICAMENTE POR USUARIO Y NO POR EL LOCALSTORAGE,

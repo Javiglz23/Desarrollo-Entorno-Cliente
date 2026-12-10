@@ -73,6 +73,19 @@ Pedir Acción al Jugador
 - **`validarProgreso(valor)`**: Valida tipos y coherencia de los datos recuperados de `localStorage` (`laboratorio:v1:progreso`) frente a JSON corrupto.
 - **Recetario auxiliar**: Apertura en ventana emergente mediante `window.open` con respaldo automático integrado en la propia página si el navegador bloquea ventanas emergentes.
 
+- [El Guardián de Valdoria](./UT3/guardian-de-valdoria/) · ([README y pruebas](./UT3/guardian-de-valdoria/README.md))
+
+### 🛡️ Mecánica y Objetivo
+- **Objetivo:** Vigilar las puertas de la villa durante **20 turnos** (20 visitantes únicos seleccionados de un catálogo de 45), manteniendo **Moral** (60), **Seguridad** (60) y **Prosperidad** (40) por encima de `0`.
+- **Acciones por turno:** *Interrogar* (muestra `pistaInterrogatorio` una sola vez sin gastar turno), *Dejar pasar* (aplica `efectoEntrada` e incorpora al visitante como residente) y *Rechazar* (aplica `efectoRechazo` sin añadirlo a la villa).
+- **Pulsos de vida (turnos 4, 8, 12, 16 y 20):** Aplica el mantenimiento periódico (`-5` moral, `-2` seguridad, `-10` prosperidad y `-3` adicional en valores `<= 30`) y permite asignar trabajo una vez por guardia a un máximo de 2 residentes vivos según `efectosPorOficio`.
+
+### 🛠️ Organización Modular (`js/`)
+- **`datos.js` y `estado.js`**: Carga asíncrona de `datos-valdoria.json` mediante `fetch`, selección aleatoria sin repetición de 20 perfiles e inicialización del estado de la guardia.
+- **`reglas.js`**: Lógica de decisiones, acotación de estadísticas en `[0, 100]`, cálculo de pulsos, asignación de trabajo y comprobación de victoria o derrota.
+- **`almacenamiento.js`**: Guardado y recuperación automática de la partida en `localStorage` bajo la clave `valdoria:save:v2`.
+- **`presentacion.js` y `main.js`**: Renderizado seguro en el DOM (`createElement`, `replaceChildren` y `textContent`) y gestión de eventos de usuario.
+
 ---
 
 ## UT4: Desarrollo modular, eventos, formularios y API REST

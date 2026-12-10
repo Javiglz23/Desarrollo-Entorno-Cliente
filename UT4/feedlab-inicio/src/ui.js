@@ -237,13 +237,13 @@ export function renderizarBarraUsuario({ navUserPill, logoutBtn, authFormsWrappe
     const nombre = usuario.displayName || usuario.email;
     navUserPill.style.display = 'inline-flex';
     navUserPill.innerHTML = `<span class="avatar avatar-sm">${obtenerIniciales(nombre)}</span><span>${nombre}</span>`;
-    if (logoutBtn) logoutBtn.style.display = 'inline-block';
+    if (logoutBtn) logoutBtn.style.display = 'inline-flex';
     if (authFormsWrapper) authFormsWrapper.style.display = 'none';
   } else if (usuario) {
     const nombre = usuario.displayName || usuario.email;
     navUserPill.style.display = 'inline-flex';
     navUserPill.innerHTML = `<span>🔑 Reconectar (${nombre})</span>`;
-    if (logoutBtn) logoutBtn.style.display = 'inline-block';
+    if (logoutBtn) logoutBtn.style.display = 'inline-flex';
     if (authFormsWrapper) authFormsWrapper.style.display = 'grid';
     if (loginForm?.elements?.email && !loginForm.elements.email.value) {
       loginForm.elements.email.value = usuario.email;
@@ -255,8 +255,18 @@ export function renderizarBarraUsuario({ navUserPill, logoutBtn, authFormsWrappe
   }
 }
 
-export function renderizarChips(contenedorDestino, temasDisponibles, intereses, onToggleTema) {
-  if (!contenedorDestino || temasDisponibles.length === 0) return;
+export function renderizarChips(contenedorDestino, temasDisponibles, intereses, onToggleTema, puedeEditar = true) {
+  if (!contenedorDestino) return;
+
+  if (!puedeEditar) {
+    const aviso = document.createElement('p');
+    aviso.className = 'muted-text';
+    aviso.textContent = 'Inicia sesión en Cuenta para elegir y guardar tus temáticas favoritas.';
+    contenedorDestino.replaceChildren(aviso);
+    return;
+  }
+
+  if (temasDisponibles.length === 0) return;
 
   const grupoChips = document.createElement('div');
   grupoChips.className = 'chips-container';
@@ -277,7 +287,7 @@ export function renderizarChips(contenedorDestino, temasDisponibles, intereses, 
 export function renderizarPerfil({ profileDiv, usuario, tokenActivo, temasDisponibles, intereses, onToggleTema }) {
   if (!profileDiv) return;
 
-  if (usuario) {
+  if (usuario && tokenActivo) {
     const nombre = usuario.displayName || usuario.email;
     const card = document.createElement('div');
     card.className = 'profile-card';
@@ -293,31 +303,43 @@ export function renderizarPerfil({ profileDiv, usuario, tokenActivo, temasDispon
     `;
     card.append(top);
 
-    if (!tokenActivo) {
-      const aviso = document.createElement('p');
-      aviso.className = 'profile-warning';
-      aviso.textContent = 'Tu sesión temporal caducó. Introduce tu contraseña abajo para reactivar tus likes y publicar.';
-      card.append(aviso);
-    }
-
     const tituloIntereses = document.createElement('p');
     tituloIntereses.className = 'muted-text';
-    tituloIntereses.textContent = 'Tus temáticas favoritas (se guardan automáticamente):';
+    tituloIntereses.textContent = 'Tus temáticas favoritas (guardadas por usuario):';
     card.append(tituloIntereses);
 
     const zonaChips = document.createElement('div');
-    renderizarChips(zonaChips, temasDisponibles, intereses, onToggleTema);
+    renderizarChips(zonaChips, temasDisponibles, intereses, onToggleTema, true);
     card.append(zonaChips);
+
+    profileDiv.replaceChildren(card);
+  } else if (usuario) {
+    const nombre = usuario.displayName || usuario.email;
+    const card = document.createElement('div');
+    card.className = 'profile-card';
+
+    const top = document.createElement('div');
+    top.className = 'profile-top';
+    top.innerHTML = `
+      <span class="avatar">${obtenerIniciales(nombre)}</span>
+      <div>
+        <div class="author-name">${nombre}</div>
+        <span class="post-date">${usuario.email}</span>
+      </div>
+    `;
+    card.append(top);
+
+    const aviso = document.createElement('p');
+    aviso.className = 'profile-warning';
+    aviso.textContent = 'Tu sesión temporal caducó. Introduce tu contraseña abajo para reactivar tus likes, gustos y publicaciones.';
+    card.append(aviso);
 
     profileDiv.replaceChildren(card);
   } else {
     const textoAnonimo = document.createElement('p');
     textoAnonimo.className = 'muted-text';
-    textoAnonimo.textContent = 'Inicia sesión o crea una cuenta para publicar y guardar tus likes. También puedes marcar intereses locales:';
-
-    const zonaChips = document.createElement('div');
-    renderizarChips(zonaChips, temasDisponibles, intereses, onToggleTema);
-    profileDiv.replaceChildren(textoAnonimo, zonaChips);
+    textoAnonimo.textContent = 'Inicia sesión o crea una cuenta para publicar, dar me gusta y guardar tus temáticas favoritas.';
+    profileDiv.replaceChildren(textoAnonimo);
   }
 }
 

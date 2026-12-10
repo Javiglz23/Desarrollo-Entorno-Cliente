@@ -12,8 +12,7 @@ export function guardarUsuarioLocal(usuario) {
     const perfilSeguro = {
       id: usuario.id ?? null,
       displayName: typeof usuario.displayName === 'string' ? usuario.displayName : '',
-      email: typeof usuario.email === 'string' ? usuario.email : '',
-      interests: Array.isArray(usuario.interests) ? usuario.interests : []
+      email: typeof usuario.email === 'string' ? usuario.email : ''
     };
     localStorage.setItem(CLAVE_USUARIO, JSON.stringify(perfilSeguro));
   } catch (error) {
@@ -34,8 +33,7 @@ export function leerUsuarioLocal() {
     return {
       id: datos.id ?? null,
       displayName: typeof datos.displayName === 'string' ? datos.displayName : '',
-      email: datos.email,
-      interests: Array.isArray(datos.interests) ? datos.interests.filter(t => typeof t === 'string') : []
+      email: datos.email
     };
   } catch {
     return null;
